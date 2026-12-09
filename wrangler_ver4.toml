@@ -1,0 +1,13 @@
+name = "morning-todo"
+main = "worker_ver4.js"
+compatibility_date = "2026-01-01"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[kv_namespaces]]
+binding = "TODO"
+id = "e487000cd520498992d80c14bae64a89"
+
+[ai]
+binding = "AI"
