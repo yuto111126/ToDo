@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>朝ToDo ver2</title>
+<link rel="manifest" href="manifest_ver2.json">
+<link rel="apple-touch-icon" href="icon_ver2.png">
+<style>
+:root{--bg:#eef3f6;--card:#fff;--ink:#17233a;--sub:#5d6b82;--line:#d5dee6;--acc:#1566b3;--mark:#ffd84d;--warn:#c2410c}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1624;--card:#18223a;--ink:#e8eef8;--sub:#9aa9c2;--line:#2a3856;--acc:#6db3f2;--mark:#8a6d00;--warn:#fb923c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:15px;color:var(--sub);margin:8px 0 0;font-weight:500}
+.date{font-size:34px;font-weight:700;margin:0 0 12px;line-height:1.2}
+.date span{background:linear-gradient(transparent 60%,var(--mark) 60%)}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 14px}
+h2{font-size:17px;margin:0 0 8px}
+summary{font-weight:700;cursor:pointer}
+details[open] summary{margin-bottom:10px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li input[type=checkbox]{width:22px;height:22px;margin-top:3px;accent-color:var(--acc);flex:none}
+li .t{flex:1;word-break:break-word}
+li.done .t{text-decoration:line-through;color:var(--sub)}
+li .d{font-size:12px;color:var(--sub)}
+li .d.late{color:var(--warn)}
+.del{border:0;background:none;color:var(--sub);font-size:20px;cursor:pointer;padding:0 4px}
+.empty{color:var(--sub);margin:4px 0}
+label{display:block;font-size:13px;color:var(--sub);margin:8px 0 2px}
+input[type=text],input[type=date],input[type=time],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+textarea{min-height:140px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button.p,button.s{font:inherit;font-weight:700;border-radius:8px;padding:10px 14px;cursor:pointer;margin-top:10px}
+button.p{background:var(--acc);color:#fff;border:0}
+button.s{background:none;color:var(--acc);border:1px solid var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:13px;color:var(--sub);margin:6px 0 0}
+#st{font-size:13px;color:var(--sub);min-height:20px}
+h3{font-size:14px;margin:12px 0 2px;color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+<h1>今日のToDo</h1>
+<p class="date"><span id="today"></span></p>
+
+<section>
+<ul id="todayList"></ul>
+<p class="empty" id="todayEmpty" hidden>今日のToDoはありません。</p>
+</section>
+
+<details>
+<summary>ToDoを手入力で追加</summary>
+<label for="mt">内容</label><input type="text" id="mt" placeholder="例：数学 p.40-45 を解く">
+<label for="md">日付</label><input type="date" id="md">
+<button class="p" id="addManual">追加する</button>
+</details>
+
+<details>
+<summary>範囲表の写真から追加</summary>
+<label for="img">写真・スクリーンショット</label>
+<input type="file" id="img" accept="image/*">
+<p class="note">読み取り後は文字がずれることがあります。下の欄で直してから追加してください。コピーした表のテキストを直接貼ってもOKです。</p>
+<p id="st"></p>
+<label for="ocr">読み取り結果（1行＝1つのToDo）</label>
+<textarea id="ocr" placeholder="例：英語 Unit3 単語&#10;数学 p.40-45&#10;理科 第2章"></textarea>
+<div class="row">
+<div><label for="from">開始日</label><input type="date" id="from"></div>
+<div><label for="to">終了日（試験日など）</label><input type="date" id="to"></div>
+</div>
+<label for="mode">割り振り方</label>
+<select id="mode">
+<option value="spread">開始日〜終了日に均等に割り振る</option>
+<option value="same">すべて開始日に入れる</option>
+</select>
+<button class="p" id="addOcr">ToDoに追加</button>
+</details>
+
+<details>
+<summary>毎朝の通知</summary>
+<label for="time">通知する時刻</label><input type="time" id="time">
+<div class="row">
+<button class="p" id="perm">通知を許可</button>
+<button class="s" id="test">通知テスト</button>
+</div>
+<h3>iPhone：アプリを閉じていても届く通知</h3>
+<p class="note">Safariでこのページを開き、共有ボタン→「ホーム画面に追加」。ホーム画面のアイコンから開き直して、下の操作をしてください。</p>
+<label for="srv">サーバーのURL</label><input type="text" id="srv" placeholder="https://morning-todo.xxxx.workers.dev">
+<button class="p" id="push">この端末で通知を有効にする</button>
+<p class="note" id="pst"></p>
+<h3>カレンダーで通知する方法（サーバー不要）</h3>
+<p class="note">ブラウザを閉じていると通知は出せません。下のボタンで予定ファイルを作り、カレンダーに取り込むと、ToDoがある日の指定時刻にカレンダーの通知で届きます（iPhone・Mac共通）。ToDoを変えたら作り直してください。</p>
+<button class="p" id="ics">カレンダー用ファイルを作る</button>
+</details>
+
+<section>
+<h2>これからの予定</h2>
+<div id="upcoming"></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let S={items:[],time:'07:00',last:'',srv:'',push:false};
+try{const r=localStorage.getItem('todo_notify_v1');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+let st;
+const save=()=>{try{localStorage.setItem('todo_notify_v1',JSON.stringify(S))}catch(e){}sync()};
+const p2=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const wd='日月火水木金土';
+const fmt=s=>{const d=new Date(s+'T00:00');return (d.getMonth()+1)+'/'+d.getDate()+'（'+wd[d.getDay()]+'）'};
+
+function liHtml(it,showDate){
+  const late=it.date<today()&&!it.done;
+  return `<li class="${it.done?'done':''}"><input type="checkbox" data-id="${it.id}" ${it.done?'checked':''} aria-label="完了">`+
+  `<div class="t">${esc(it.text)}${showDate?`<div class="d ${late?'late':''}">${late?'持ち越し ':''}${fmt(it.date)}</div>`:''}</div>`+
+  `<button class="del" data-del="${it.id}" aria-label="削除">×</button></li>`;
+}
+function render(){
+  const t=today(), d=new Date();
+  $('#today').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+wd[d.getDay()]+'）';
+  const now=S.items.filter(i=>i.date===t||(i.date<t&&!i.done)).sort((a,b)=>a.date<b.date?-1:1);
+  $('#todayList').innerHTML=now.map(i=>liHtml(i,i.date<t)).join('');
+  $('#todayEmpty').hidden=now.length>0;
+  const fut=S.items.filter(i=>i.date>t).sort((a,b)=>a.date<b.date?-1:1);
+  const g={};fut.forEach(i=>(g[i.date]=g[i.date]||[]).push(i));
+  $('#upcoming').innerHTML=Object.keys(g).length?Object.keys(g).map(k=>`<h3>${fmt(k)}</h3><ul>${g[k].map(i=>liHtml(i,false)).join('')}</ul>`).join(''):'<p class="empty">まだありません。</p>';
+  $('#time').value=S.time;
+  if(!$('#md').value)$('#md').value=t;
+  if(!$('#from').value)$('#from').value=t;
+}
+document.addEventListener('change',e=>{
+  const id=e.target.dataset&&e.target.dataset.id;
+  if(id){const it=S.items.find(i=>i.id==id);if(it){it.done=e.target.checked;save();render()}}
+});
+document.addEventListener('click',e=>{
+  const id=e.target.dataset&&e.target.dataset.del;
+  if(id){S.items=S.items.filter(i=>i.id!=id);save();render()}
+});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+$('#addManual').onclick=()=>{
+  const v=$('#mt').value.trim();if(!v)return;
+  S.items.push({id:uid(),text:v,date:$('#md').value||today(),done:false});
+  $('#mt').value='';save();render();
+};
+
+$('#img').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const st=$('#st');
+  if(!window.Tesseract){st.textContent='文字認識の部品を読み込めませんでした。ネットにつないで開き直してください。';return}
+  st.textContent='読み取り中… 0%';
+  try{
+    const r=await Tesseract.recognize(f,'jpn+eng',{logger:m=>{if(m.status==='recognizing text')st.textContent='読み取り中… '+Math.round(m.progress*100)+'%'}});
+    const lines=r.data.text.split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(s=>s.length>=2);
+    $('#ocr').value=lines.join('\n');
+    st.textContent='読み取り完了。内容を確認して直してください。';
+  }catch(err){st.textContent='読み取りに失敗しました。別の画像で試すか、テキストを直接貼ってください。'}
+};
+
+$('#addOcr').onclick=()=>{
+  const lines=$('#ocr').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!lines.length)return;
+  const from=$('#from').value||today(), to=$('#to').value||from;
+  const span=Math.max(diff(from,to)+1,1);
+  lines.forEach((text,i)=>{
+    const off=$('#mode').value==='same'?0:Math.floor(i*span/lines.length);
+    S.items.push({id:uid(),text,date:addDays(from,off),done:false});
+  });
+  $('#ocr').value='';save();render();
+  $('#st').textContent=lines.length+'件を追加しました。';
+};
+
+function notify(){
+  const t=today();
+  const list=S.items.filter(i=>(i.date===t||i.date<t)&&!i.done);
+  if(!list.length)return false;
+  const body=list.map(i=>'・'+i.text).join('\n');
+  try{new Notification('今日のToDo（'+list.length+'件）',{body});return true}catch(e){return false}
+}
+function check(){
+  if(S.push)return;
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  const n=new Date(), hm=p2(n.getHours())+':'+p2(n.getMinutes());
+  if(hm>=S.time&&S.last!==today()&&notify()){S.last=today();save()}
+}
+$('#time').onchange=e=>{S.time=e.target.value||'07:00';save()};
+$('#perm').onclick=async()=>{
+  if(!('Notification' in window)){alert('このブラウザでは通知を使えません。下のカレンダー用ファイルを使ってください。');return}
+  const r=await Notification.requestPermission();
+  alert(r==='granted'?'通知を許可しました。このページを開いている間、指定時刻に通知します。':'通知が許可されませんでした。');
+};
+$('#test').onclick=()=>{
+  if(!('Notification' in window)||Notification.permission!=='granted'){alert('先に「通知を許可」を押してください。');return}
+  if(!notify())new Notification('今日のToDo',{body:'今日の未完了ToDoはありません。'});
+};
+
+$('#ics').onclick=()=>{
+  const t=today(), by={};
+  S.items.filter(i=>i.date>=t&&!i.done).forEach(i=>(by[i.date]=by[i.date]||[]).push(i.text));
+  const days=Object.keys(by).sort();
+  if(!days.length){alert('未完了のToDoがありません。');return}
+  const [h,m]=S.time.split(':').map(Number);
+  const ics=s=>s.replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//morning-todo//ver1//JA','CALSCALE:GREGORIAN'];
+  days.forEach(d=>{
+    const ds=d.replace(/-/g,''), e=h*60+m+15;
+    L.push('BEGIN:VEVENT','UID:'+ds+'-todo@morning-todo','DTSTAMP:'+stamp,
+      'DTSTART:'+ds+'T'+p2(h)+p2(m)+'00','DTEND:'+ds+'T'+p2(Math.floor(e/60)%24)+p2(e%60)+'00',
+      'SUMMARY:'+ics('今日のToDo（'+by[d].length+'件）'),
+      'DESCRIPTION:'+ics(by[d].map(x=>'・'+x).join('\n')),
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:今日のToDo','TRIGGER:PT0M','END:VALARM','END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  const blob=new Blob([L.join('\r\n')],{type:'text/calendar'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='todo-calendar_ver1.ics';
+  document.body.appendChild(a);a.click();a.remove();
+};
+
+const u8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(s+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0))};
+const regSW=srv=>navigator.serviceWorker.register('sw_ver2.js?srv='+encodeURIComponent(srv));
+function sync(){
+  clearTimeout(st);
+  st=setTimeout(async()=>{
+    if(!S.push||!S.srv)return;
+    try{
+      const reg=await navigator.serviceWorker.ready;
+      const sub=await reg.pushManager.getSubscription();
+      if(!sub)return;
+      await fetch(S.srv+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({sub:sub.toJSON(),time:S.time,tz:new Date().getTimezoneOffset(),
+          items:S.items.filter(i=>!i.done).map(i=>({text:i.text,date:i.date}))})});
+    }catch(e){}
+  },800);
+}
+$('#srv').value=S.srv||'';
+if(S.push&&'serviceWorker' in navigator){regSW(S.srv).then(sync).catch(()=>{})}
+$('#push').onclick=async()=>{
+  const p=$('#pst'),srv=$('#srv').value.trim().replace(/\/$/,'');
+  if(!srv){p.textContent='サーバーのURLを入れてください。';return}
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){p.textContent='この画面では使えません。ホーム画面に追加したアイコンから開いてください。';return}
+  try{
+    p.textContent='設定中…';
+    const reg=await regSW(srv);
+    await navigator.serviceWorker.ready;
+    if(await Notification.requestPermission()!=='granted'){p.textContent='通知が許可されませんでした。iPhoneの設定アプリ→通知から許可してください。';return}
+    const key=(await (await fetch(srv+'/vapid')).json()).key;
+    const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
+    S.srv=srv;S.push=true;save();
+    p.textContent='有効になりました。毎朝'+S.time+'ごろに届きます。';
+  }catch(e){p.textContent='失敗しました：'+e.message}
+};
+
+render();check();setInterval(()=>{check();render()},30000);
+</script>
+</body>
+</html>
